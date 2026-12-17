@@ -2829,6 +2829,9 @@ pub(crate) struct HostList {
     /// (for device-removed data without marker texts), with the host GPU
     /// range a copy reads.
     notes: Mutex<Vec<Note>>,
+    /// Of the notes, those of indirect commands, by their place in
+    /// `notes`: where each read its records ([`ArgProbe`]).
+    arg_probes: Mutex<Vec<(u32, ArgProbe)>>,
     /// With `BOGDY_GPU_TIMING`: a GPU timestamp before each noted command
     /// and at the end, and where they are read back.
     #[cfg(feature = "diagnostics")]
@@ -2912,6 +2915,88 @@ pub(crate) const STAMPS: u32 = 4096;
 
 /// A marker's text and the host range its command reads.
 type Note = (String, Option<(u64, u64)>);
+
+/// Where an ExecuteIndirect read its records (with device-removed data
+/// on, [`HostList::note_args`]): a GPU hang's report shows the records of
+/// the indirect commands it stopped among, as the copy and title memory
+/// hold them then. A hang in a draw whose programs have no loop is a draw
+/// too big; the records say whether its counts were.
+pub(crate) struct ArgProbe {
+    /// The title's argument kind (0 draw, 1 indexed, 2 dispatch, 10 mesh),
+    /// bytes between records and the most records.
+    pub(crate) kind: u32,
+    pub(crate) stride: u32,
+    pub(crate) max: u32,
+    /// The records' copy and title address; `None` when the command read
+    /// the layer's own bounded copy (a clamp or rectangle expansion).
+    pub(crate) args: Option<(std::sync::Arc<crate::shadow::Shadow>, u64)>,
+    /// The count's copy and title address, if the title gave one.
+    pub(crate) count: Option<(std::sync::Arc<crate::shadow::Shadow>, u64)>,
+}
+
+impl ArgProbe {
+    /// The most records shown, and bytes of each.
+    const RECORDS: u32 = 4;
+    const RECORD_BYTES: u32 = 64;
+
+    /// The report's text: each source's words, hex.
+    fn report(&self) -> String {
+        let shown = self.max.clamp(1, Self::RECORDS);
+        let record = self.stride.clamp(4, Self::RECORD_BYTES) as usize;
+        let mut text = format!(
+            " [arguments: kind {} stride {} max {}",
+            self.kind, self.stride, self.max
+        );
+        match &self.args {
+            None => text.push_str(", the layer's bounded copy"),
+            Some((copy, at)) => {
+                text.push_str(&format!(" at {at:#x}"));
+                for r in 0..shown {
+                    let address = at + u64::from(r) * u64::from(self.stride);
+                    text.push_str(&format!("; record {r}: {}", probe_bytes(copy, address, record)));
+                }
+            }
+        }
+        if let Some((copy, at)) = &self.count {
+            text.push_str(&format!("; count at {at:#x}: {}", probe_bytes(copy, *at, 4)));
+        }
+        text.push(']');
+        text
+    }
+}
+
+/// `len` bytes at title `address` as the host copy and title memory hold
+/// them, as words.
+fn probe_bytes(copy: &crate::shadow::Shadow, address: u64, len: usize) -> String {
+    let words = hex_words;
+    let host = match copy.report_bytes(address, len) {
+        Ok((bytes, side)) => format!("{side} {}", words(&bytes)),
+        Err(why) => format!("host: {why}"),
+    };
+    // Title memory: a piece's address reads its system copy.
+    let src = crate::pieces::readable(address, len as u64, crate::pieces::Reader::Fill);
+    let mut title = vec![0u8; len];
+    let title = if crate::safecopy::read(src as *const u8, title.as_mut_ptr(), len) {
+        format!("title {}", words(&title))
+    } else {
+        "title not read".to_owned()
+    };
+    format!("{host} | {title}")
+}
+
+/// Bytes as little-endian 32-bit words in hex, a short last word padded
+/// with zeros.
+fn hex_words(bytes: &[u8]) -> String {
+    bytes
+        .chunks(4)
+        .map(|w| {
+            let mut word = [0u8; 4];
+            word[..w.len()].copy_from_slice(w);
+            format!("{:08x}", u32::from_le_bytes(word))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 /// What a title list submitted holds beside its host list
 /// (`crate::list`'s `taking`).
@@ -8035,6 +8120,7 @@ impl Host {
                 queries: crate::query::OnList::default(),
                 zones: crate::cardzones::OnList::default(),
                 notes: Mutex::default(),
+                arg_probes: Mutex::default(),
                 #[cfg(feature = "diagnostics")]
                 stamps: OnceLock::new(),
                 #[cfg(feature = "diagnostics")]
@@ -12201,14 +12287,25 @@ impl Host {
                     // The k-th marker command is the k-th note.
                     let markers: Vec<(u32, String)> = run.map_or_else(Vec::new, |r| {
                         let notes = r.notes.lock().unwrap_or_else(|e| e.into_inner());
+                        let probes = r.arg_probes.lock().unwrap_or_else(|e| e.into_inner());
+                        // Records read only for the commands `in_flight`
+                        // may show: those near where the list stopped.
+                        let near = |at: usize| at + 16 >= done as usize && at <= done as usize + 16;
                         history
                             .iter()
                             .enumerate()
                             .filter(|(_, op)| **op == D3D12_AUTO_BREADCRUMB_OP_SETMARKER)
-                            .zip(notes.iter())
-                            .map(|((at, _), (note, range))| {
+                            .zip(notes.iter().enumerate())
+                            .map(|((at, _), (k, (note, range)))| {
                                 let place = fault_va.zip(*range).map(|(va, r)| fault_in(va, r));
-                                (at as u32, format!("{note}{}", place.unwrap_or_default()))
+                                let args = near(at)
+                                    .then(|| probes.iter().find(|(n, _)| *n as usize == k))
+                                    .flatten()
+                                    .map(|(_, p)| p.report());
+                                (
+                                    at as u32,
+                                    format!("{note}{}{}", place.unwrap_or_default(), args.unwrap_or_default()),
+                                )
                             })
                             .collect()
                     });
@@ -12693,6 +12790,7 @@ impl HostList {
         }
         if dirty & DIRTY_NOTES != 0 {
             self.notes.lock().unwrap_or_else(|e| e.into_inner()).clear();
+            self.arg_probes.lock().unwrap_or_else(|e| e.into_inner()).clear();
         }
         if dirty & DIRTY_SCRATCH != 0 {
             let mut scratch = self.scratch.lock().unwrap_or_else(|e| e.into_inner());
@@ -13222,6 +13320,22 @@ impl HostList {
         if dred_on() {
             self.marker(what(), None);
         }
+    }
+
+    /// With device-removed data on: where the indirect command whose marker
+    /// was just set reads its records ([`ArgProbe`]), for a hang's report.
+    /// Nothing without a marker before it to pair with.
+    pub(crate) fn note_args(&self, probe: impl FnOnce() -> ArgProbe) {
+        if !dred_on() {
+            return;
+        }
+        let Some(at) = self.notes.lock().unwrap_or_else(|e| e.into_inner()).len().checked_sub(1) else {
+            return;
+        };
+        self.arg_probes
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((at as u32, probe()));
     }
 
     /// A marker command with `what` as its text, and the text kept in the
@@ -19077,6 +19191,16 @@ mod removal_report_tests {
         assert_eq!(op_text(D3D12_AUTO_BREADCRUMB_OP(1000)), "op 1000 video or other");
         assert_eq!(allocation_kind(D3D12_DRED_ALLOCATION_TYPE_RESOURCE), "resource");
         assert_eq!(allocation_kind(D3D12_DRED_ALLOCATION_TYPE(30)), "type 30");
+    }
+
+    #[test]
+    fn argument_records_read_as_little_endian_words() {
+        // A draw record: 36 vertices, 300 instances, then two zero words.
+        let record = [36u32, 300, 0, 0].iter().flat_map(|w| w.to_le_bytes()).collect::<Vec<_>>();
+        assert_eq!(hex_words(&record), "00000024 0000012c 00000000 00000000");
+        // A record cut short: its last word padded.
+        assert_eq!(hex_words(&[0x01, 0x02, 0x03, 0x04, 0xff]), "04030201 000000ff");
+        assert_eq!(hex_words(&[]), "");
     }
 
     #[test]

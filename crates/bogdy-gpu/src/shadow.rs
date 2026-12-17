@@ -2199,6 +2199,31 @@ impl Shadow {
         address.checked_sub(self.start).filter(|&at| at < self.len)
     }
 
+    /// Crash report (`crate::host::ArgProbe`): up to `len` bytes of the copy
+    /// at title `address` as the CPU's mapping shows them, and which side
+    /// of the copy that is; or why there is none. A copy in the card's
+    /// memory only (`owned`) has no mapping. A mapping of the card's memory
+    /// (`mapped`) is not read: after the device is removed, a read there
+    /// might fault, and the report is made then; the PC's memory is safe.
+    pub(crate) fn report_bytes(&self, address: u64, len: usize) -> Result<(Vec<u8>, &'static str), &'static str> {
+        if self.owned || self.data.is_null() {
+            return Err("in card memory only, no CPU mapping");
+        }
+        if self.mapped {
+            return Err("card memory mapped over the bus, not read after a removal");
+        }
+        let Some(at) = self.offset_in(address) else {
+            return Err("outside the copy");
+        };
+        let len = len.min((self.len - at) as usize);
+        let mut out = vec![0u8; len];
+        // SAFETY: `data` maps the copy's `len` bytes for the copy's life,
+        // and `at + len` lies inside them.
+        unsafe { std::ptr::copy_nonoverlapping(self.data.add(at as usize), out.as_mut_ptr(), len) };
+        let side = if self.card.is_some() { "CPU staging (the card side is not readable)" } else { "host copy" };
+        Ok((out, side))
+    }
+
     /// Bytes from a title address to the buffer's end.
     pub(crate) fn left(&self, address: u64) -> u64 {
         (self.start + self.len).saturating_sub(address)

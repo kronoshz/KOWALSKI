@@ -8960,6 +8960,15 @@ impl State {
         });
         #[cfg(not(feature = "diagnostics"))]
         list.note_program(|| self.program_text("indirect"));
+        // With device-removed data: where this command reads its records,
+        // shown if a hang stops among it (`crate::host::ArgProbe`).
+        list.note_args(|| crate::host::ArgProbe {
+            kind,
+            stride,
+            max,
+            args: clamped.is_none().then(|| (args.clone(), arguments)),
+            count: counter.as_ref().map(|(s, at)| (s.clone(), *at)),
+        });
         #[cfg(feature = "diagnostics")]
         self.draw_bytes(
             list,
