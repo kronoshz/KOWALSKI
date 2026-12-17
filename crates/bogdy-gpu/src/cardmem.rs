@@ -553,9 +553,16 @@ fn summary(level: u32, pool: u64, pool_budget: u64, refused: u64, f: Figures, in
         .collect::<Vec<_>>()
         .join(", ");
     let free = mb(a.free[crate::hostmem::Place::Card as usize]);
+    // One read, taken with the pools' account above, so both figures are of
+    // the same moment (`f` is the frame's look, earlier).
+    let (unnamed, shared) = crate::host::host().and_then(|h| h.video_memory()).map_or((0, 0), |[_, used, _, shared]| {
+        (mb(unnamed_card_bytes(used, a.total(crate::hostmem::Place::Card))), mb(shared))
+    });
     tracing::info!(
         pools = %pools,
         free_in_layer_heaps_mb = free,
+        unnamed_mb = unnamed,
+        shared_mb = shared,
         card_mb = mb(f.used),
         budget_mb = mb(f.budget),
         target_mb = mb(f.target()),
@@ -606,6 +613,13 @@ pub fn texture_drop_status() -> String {
     } else {
         "not in effect: the title's band choice is not the layer's on this build".to_owned()
     }
+}
+
+/// Card memory no pool names: the driver's (pipeline code), swap chains,
+/// frame generation and upscaler runtimes. Zero when the layer counts more
+/// than the system does (some of its memory paged out).
+fn unnamed_card_bytes(used: u64, named: u64) -> u64 {
+    used.saturating_sub(named)
 }
 
 /// Whether the streamed textures' heaps may grow by `bytes`: the use, with
@@ -660,7 +674,13 @@ fn placement_cap(budget: u64, upscaler: bool) -> u64 {
 /// Whether Ray Reconstruction or frame generation is on, so takes card
 /// memory of its own ([`placement_cap`]).
 fn upscaler_on() -> bool {
-    crate::rr::ready() || crate::dlssfg::generated_each() > 0
+    takes_card_memory(crate::rr::ready(), crate::dlssfg::generated_each(), crate::xefg::presents())
+}
+
+/// XeSS frame generation runs its own swap chain and leaves
+/// `generated_each` at 0, so it is asked about apart.
+fn takes_card_memory(ray_reconstruction: bool, generated_each: u32, xefg_presents: bool) -> bool {
+    ray_reconstruction || generated_each > 0 || xefg_presents
 }
 
 /// Start checking for stranded texture memory once sampled use passes the
@@ -853,6 +873,24 @@ mod tests {
         let f = Figures { used: upscaled, ..f };
         assert_eq!(placement_room_since(f, 0, true), 0);
         assert!(placement_room_since(f, 0, false) >= UPSCALER_ROOM);
+    }
+
+    #[test]
+    fn xess_frame_generation_counts_as_taking_card_memory() {
+        // Its swap chain holds card memory no pool names, as DLSS frame generation's does.
+        assert!(takes_card_memory(false, 0, true));
+        assert!(takes_card_memory(true, 0, false));
+        assert!(takes_card_memory(false, 1, false));
+        assert!(!takes_card_memory(false, 0, false));
+    }
+
+    #[test]
+    fn unnamed_card_memory_is_the_use_past_the_pools_and_never_wraps() {
+        // 8 GB card: 6.5 GB in use, 5 GB in pools: 1.5 GB is the driver's and the runtimes'.
+        assert_eq!(unnamed_card_bytes(6656 << 20, 5 << 30), 1536 << 20);
+        assert_eq!(unnamed_card_bytes(5 << 30, 5 << 30), 0);
+        // The layer counts more than the system reports (paged out): zero, not a wrapped u64.
+        assert_eq!(unnamed_card_bytes(4 << 30, 5 << 30), 0);
     }
 
     #[test]
