@@ -2965,23 +2965,14 @@ impl ArgProbe {
     }
 }
 
-/// `len` bytes at title `address` as the host copy and title memory hold
-/// them, as words.
+/// `len` bytes at title `address` as the host copy holds them, as words.
+/// Title memory is not read: that takes the watch's and the pieces' locks,
+/// and a report that blocks there would be lost whole.
 fn probe_bytes(copy: &crate::shadow::Shadow, address: u64, len: usize) -> String {
-    let words = hex_words;
-    let host = match copy.report_bytes(address, len) {
-        Ok((bytes, side)) => format!("{side} {}", words(&bytes)),
-        Err(why) => format!("host: {why}"),
-    };
-    // Title memory: a piece's address reads its system copy.
-    let src = crate::pieces::readable(address, len as u64, crate::pieces::Reader::Fill);
-    let mut title = vec![0u8; len];
-    let title = if crate::safecopy::read(src as *const u8, title.as_mut_ptr(), len) {
-        format!("title {}", words(&title))
-    } else {
-        "title not read".to_owned()
-    };
-    format!("{host} | {title}")
+    match copy.report_bytes(address, len) {
+        Ok((bytes, side)) => format!("{side} {}", hex_words(&bytes)),
+        Err(why) => format!("not read: {why}"),
+    }
 }
 
 /// Bytes as little-endian 32-bit words in hex, a short last word padded

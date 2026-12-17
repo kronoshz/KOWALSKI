@@ -8960,6 +8960,25 @@ impl State {
         });
         #[cfg(not(feature = "diagnostics"))]
         list.note_program(|| self.program_text("indirect"));
+        // Diagnostics of the hang in this program's indirect draws: where its
+        // records live, said once per address (the first 16), so that a run
+        // tells before any hang whether a report can show them.
+        if p.stages.first().is_some_and(|s| s.shader.hash == "81749e9de9a48b7b") {
+            static SEEN: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+            let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+            if seen.len() < 16 && !seen.contains(&arguments) {
+                seen.push(arguments);
+                tracing::info!(
+                    arguments = format_args!("{arguments:#x}"),
+                    kind,
+                    stride,
+                    max,
+                    copy = args.class(),
+                    bounded_by_layer = clamped.is_some(),
+                    "hang diagnostics: indirect draw 81749e9de9a48b7b arguments"
+                );
+            }
+        }
         // With device-removed data: where this command reads its records,
         // shown if a hang stops among it (`crate::host::ArgProbe`).
         list.note_args(|| crate::host::ArgProbe {

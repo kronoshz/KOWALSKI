@@ -2224,6 +2224,20 @@ impl Shadow {
         Ok((out, side))
     }
 
+    /// Where the copy's bytes live, for the argument diagnostics: whether
+    /// [`Shadow::report_bytes`] can show what the GPU reads.
+    pub(crate) fn class(&self) -> &'static str {
+        if self.owned {
+            "card memory only (not readable)"
+        } else if self.card.is_some() {
+            "card memory with CPU staging (only the staging is readable)"
+        } else if self.mapped {
+            "card memory mapped over the bus (not read)"
+        } else {
+            "host copy (readable)"
+        }
+    }
+
     /// Bytes from a title address to the buffer's end.
     pub(crate) fn left(&self, address: u64) -> u64 {
         (self.start + self.len).saturating_sub(address)
