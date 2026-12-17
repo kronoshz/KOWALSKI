@@ -2927,9 +2927,11 @@ pub(crate) struct ArgProbe {
     pub(crate) kind: u32,
     pub(crate) stride: u32,
     pub(crate) max: u32,
-    /// The records' copy and title address; `None` when the command read
-    /// the layer's own bounded copy (a clamp or rectangle expansion).
+    /// The records' copy and title address: what the title wrote.
     pub(crate) args: Option<(std::sync::Arc<crate::shadow::Shadow>, u64)>,
+    /// The command read the layer's own bounded copy of them (a clamp or
+    /// rectangle expansion), not the title's records shown.
+    pub(crate) clamped: bool,
     /// The count's copy and title address, if the title gave one.
     pub(crate) count: Option<(std::sync::Arc<crate::shadow::Shadow>, u64)>,
 }
@@ -2947,8 +2949,11 @@ impl ArgProbe {
             " [arguments: kind {} stride {} max {}",
             self.kind, self.stride, self.max
         );
+        if self.clamped {
+            text.push_str(", executed from the layer's bounded copy; the title's records before it");
+        }
         match &self.args {
-            None => text.push_str(", the layer's bounded copy"),
+            None => text.push_str(", records not kept"),
             Some((copy, at)) => {
                 text.push_str(&format!(" at {at:#x}"));
                 for r in 0..shown {

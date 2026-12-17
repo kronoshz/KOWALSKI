@@ -68,7 +68,8 @@ cbuffer Record : register(b0) {
     // written as SPLIT records of at most 65,535 groups in x each. Bit 3:
     // the check below. Bit 4: zero-GS TOPO(19) DRAW expansion (3 -> 6
     // vertices/rect). Bit 5: zero-GS TOPO(19) DRAW_INDEXED -> packed
-    // 16-byte DRAW expansion. Bit 6: FinalGather diagnostics.
+    // 16-byte DRAW expansion. Bit 6: FinalGather diagnostics. Bit 7: draws
+    // capped at the instances in bits 8 and up.
     uint has_count;
     // (In the check: the program's tag.)
     uint count_offset;
@@ -183,6 +184,11 @@ void main(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex) {
         }
         uint count = want.x;
         uint instances = min(want.y, (1u << 26) / max(count, 1u));
+        // Bit 7: the draw's program has a known most instances, in the
+        // flags' bits 8 and up ([`bound_draws`]).
+        if ((has_count & 128u) != 0) {
+            instances = min(instances, has_count >> 8);
+        }
         cost = count * instances;
         draw_counts = uint2(count, instances);
     } else if (active && rkind == 2) {
@@ -824,6 +830,83 @@ pub(crate) fn bound_guarded(
     clamp_into_at(list, c, (&dst, at), budget, src, count, spec, 0).then_some((dst, at))
 }
 
+const CAP_INSTANCES: u32 = 128;
+/// The most instances bits 8 and up of the flags hold.
+pub(crate) const MOST_CAP: u32 = (1 << 24) - 1;
+
+/// Indirect draw programs whose records a title compute pass counts on the
+/// GPU, whose draws the clamp bounds, and the most instances one of their
+/// records may ask. Keep sorted by hash.
+///
+/// 81749e9de9a48b7b: a vertex program with no input that draws a tile per
+/// instance; compute a1f6cdf8 adds the instances with atomics. Both
+/// device-removed reports (DXGI_ERROR_DEVICE_HUNG on an RX 7600) stop at
+/// the third execution of its draws in a list. 2^20 instances is eight
+/// times the 8x8 tiles of 3840x2160.
+const DRAW_GUARDED: &[(&str, u32)] = &[("81749e9de9a48b7b", 1 << 20)];
+
+/// `BOGDY_GUARD_DRAW`: unset or `1`, the programs of [`DRAW_GUARDED`];
+/// `all`, every indirect draw (the generic bounds only, for the others);
+/// `0`, none.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum DrawGuard {
+    Off,
+    Listed,
+    All,
+}
+
+pub(crate) fn draw_guard() -> DrawGuard {
+    static ON: std::sync::OnceLock<DrawGuard> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| draw_guard_from(std::env::var("BOGDY_GUARD_DRAW").ok().as_deref()))
+}
+
+fn draw_guard_from(value: Option<&str>) -> DrawGuard {
+    match value.map(str::trim) {
+        Some("0") => DrawGuard::Off,
+        Some(v) if v.eq_ignore_ascii_case("all") => DrawGuard::All,
+        _ => DrawGuard::Listed,
+    }
+}
+
+/// Whether a draw of the program `hash` is bounded, and the most instances
+/// a record of it may ask (`None`: only the generic bounds).
+pub(crate) fn draw_guarded(guard: DrawGuard, hash: &str) -> Option<Option<u32>> {
+    let listed = DRAW_GUARDED.binary_search_by(|(h, _)| (*h).cmp(hash)).ok().map(|i| DRAW_GUARDED[i].1);
+    match guard {
+        DrawGuard::Off => None,
+        DrawGuard::Listed => listed.map(Some),
+        DrawGuard::All => Some(listed),
+    }
+}
+
+/// The flags of a draw clamp capped at `cap` instances.
+fn cap_flags(cap: Option<u32>) -> u32 {
+    cap.map_or(0, |n| CAP_INSTANCES | (n.min(MOST_CAP) << 8))
+}
+
+/// Draw (`kind` 0) or indexed draw (1) records copied into list-owned
+/// scratch space and clamped: records of 2^23 or more vertices run empty,
+/// instances at most 2^26 vertex instances and `cap`, and the list's
+/// budget. The caller's count buffer and stride stay.
+pub(crate) fn bound_draws(
+    list: &HostList,
+    src: (&ID3D12Resource, u64),
+    kind: u32,
+    stride: u32,
+    records: u32,
+    count: Option<(&ID3D12Resource, u64)>,
+    cap: Option<u32>,
+) -> Option<(ID3D12Resource, u64)> {
+    if kind > 1 {
+        return None;
+    }
+    let spec = (kind, stride, records);
+    let bytes = validate_layout(spec, src.1, count.map(|(_, off)| off))?;
+    let (c, budget) = (clamp()?, list.budget()?);
+    let (dst, at) = list.indirect_slot(bytes)?;
+    clamp_into_at(list, c, (&dst, at), budget, src, count, spec, cap_flags(cap)).then_some((dst, at))
+}
+
 /// Whether an indirect dispatch of program `hash` is executed as the title
 /// made it, and why: every program but those of [`OVER`].
 pub(crate) fn bounded(hash: &str) -> Option<Bound> {
@@ -1404,6 +1487,83 @@ mod tests {
         }
         // Multi-dimensional dispatches must never opt into the extended X range.
         assert_eq!(split_on_card([PART + 1, 2, 1]), [[PART, 2, 1], [0, 2, 1], [0, 2, 1], [0, 2, 1]]);
+    }
+
+    #[test]
+    fn draw_guard_lists_the_hung_program_and_reads_its_switch() {
+        assert!(DRAW_GUARDED.windows(2).all(|w| w[0].0 < w[1].0));
+        assert_eq!(draw_guard_from(None), DrawGuard::Listed);
+        assert_eq!(draw_guard_from(Some("1")), DrawGuard::Listed);
+        assert_eq!(draw_guard_from(Some(" 0 ")), DrawGuard::Off);
+        assert_eq!(draw_guard_from(Some("ALL")), DrawGuard::All);
+        let hung = "81749e9de9a48b7b";
+        assert_eq!(draw_guarded(DrawGuard::Listed, hung), Some(Some(1 << 20)));
+        assert_eq!(draw_guarded(DrawGuard::Listed, "0000000000000000"), None);
+        assert_eq!(draw_guarded(DrawGuard::All, "0000000000000000"), Some(None));
+        assert_eq!(draw_guarded(DrawGuard::All, hung), Some(Some(1 << 20)));
+        assert_eq!(draw_guarded(DrawGuard::Off, hung), None);
+    }
+
+    #[test]
+    fn instance_caps_sit_above_every_other_flag() {
+        assert_eq!(cap_flags(None), 0);
+        assert_eq!(cap_flags(Some(1 << 20)), 128 | (1 << 28));
+        assert_eq!(cap_flags(Some(u32::MAX)) >> 8, MOST_CAP);
+        // Count, split, check (8), rect expansions, FinalGather.
+        let others = 1 | 4 | 8 | RECT_EXPAND_DRAW | RECT_EXPAND_INDEXED | 64;
+        assert_eq!(cap_flags(Some(u32::MAX)) & others, 0);
+    }
+
+    /// One draw record through the clamp, read back from the card.
+    fn draw_on_card(kind: u32, given: [u32; 5], cap: Option<u32>) -> [u32; 5] {
+        use crate::hostmem::Pool;
+
+        let stride = if kind == 0 { 16 } else { 20 };
+        let host = host().expect("D3D12 host");
+        let (src, data) = host.upload_buffer(Pool::Upload, 20).unwrap();
+        // SAFETY: the mapped upload buffer holds one record of five words.
+        unsafe { data.cast::<[u32; 5]>().write_unaligned(given) };
+        let clamp = host.new_list().unwrap();
+        let (dst, at) = bound_draws(&clamp, (&src, 0), kind, stride, 1, None, cap).unwrap();
+        clamp.close();
+        host.execute(&[&clamp]);
+
+        let back = host.read_back_buffer(Pool::ReadBack, 20).unwrap();
+        let copy = host.new_list().unwrap();
+        // SAFETY: the clamp has completed; both ranges cover one record.
+        unsafe { copy.list.CopyBufferRegion(&back, 0, &dst, at, u64::from(stride)) };
+        copy.note_gpu_work();
+        copy.close();
+        host.execute(&[&copy]);
+        // SAFETY: execute waits for the copy.
+        let mut out = unsafe {
+            let mut mapped = std::ptr::null_mut();
+            back.Map(0, None, Some(&mut mapped)).unwrap();
+            let out = mapped.cast::<[u32; 5]>().read_unaligned();
+            back.Unmap(0, Some(&D3D12_RANGE::default()));
+            out
+        };
+        if kind == 0 {
+            out[4] = 0;
+        }
+        clamp.release();
+        copy.release();
+        out
+    }
+
+    #[test]
+    #[ignore = "requires D3D12 to run the clamp and read back its records"]
+    fn the_card_caps_the_instances_of_a_guarded_draw() {
+        let cap = Some(1 << 20);
+        // A record the title made: as it is.
+        assert_eq!(draw_on_card(0, [6, 129_600, 0, 0, 0], cap), [6, 129_600, 0, 0, 0]);
+        // Instances past the cap: at the cap; the rest of the record stays.
+        assert_eq!(draw_on_card(0, [6, u32::MAX, 3, 7, 0], cap), [6, 1 << 20, 3, 7, 0]);
+        assert_eq!(draw_on_card(1, [6, 1 << 30, 1, 2, 5], cap), [6, 1 << 20, 1, 2, 5]);
+        // Without a cap, the generic bound: 2^26 vertex instances.
+        assert_eq!(draw_on_card(0, [6, u32::MAX, 0, 0, 0], None), [6, (1 << 26) / 6, 0, 0, 0]);
+        // A slot nothing filled: empty.
+        assert_eq!(draw_on_card(0, [u32::MAX, u32::MAX, 0, 0, 0], cap), [0, 0, 0, 0, 0]);
     }
 
     #[test]

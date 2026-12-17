@@ -8885,6 +8885,37 @@ impl State {
                         LOGGED.call_once(|| tracing::info!("RT lighting dispatch guard recorded (BOGDY_GUARD_RT_DISPATCH=1)"));
                         (Some(b), o, kind, stride)
                     })
+            } else if let Some(cap) = (matches!(kind, DRAW | INDEXED) && max != 0)
+                .then(|| p.stages.first())
+                .flatten()
+                .and_then(|s| crate::indirect::draw_guarded(crate::indirect::draw_guard(), s.shader.hash.as_str()))
+            {
+                // Draws whose records the title counts on the GPU: a record
+                // past what the program draws would run until the host
+                // resets the display driver. Rebind the graphics pipeline
+                // after the clamp's compute pass.
+                let count_arg = counter.as_ref().map(|(s, at)| (&s.buffer, s.offset(*at)));
+                ran_compute = true;
+                match crate::indirect::bound_draws(list, (&args.buffer, offset), kind, stride, max, count_arg, cap) {
+                    Some((b, o)) => {
+                        static LOGGED: std::sync::Once = std::sync::Once::new();
+                        LOGGED.call_once(|| {
+                            tracing::info!(
+                                guard = ?crate::indirect::draw_guard(),
+                                ?cap,
+                                "indirect draw guard recorded (BOGDY_GUARD_DRAW=0 turns it off)"
+                            )
+                        });
+                        Some((Some(b), o, kind, stride))
+                    }
+                    // Not clampable (layout, no clamp, no scratch): as the
+                    // title made it, as before the guard.
+                    None => {
+                        static MISSED: std::sync::Once = std::sync::Once::new();
+                        MISSED.call_once(|| tracing::warn!(kind, stride, max, "indirect draw guard: record not clampable, drawn as made"));
+                        Some((None, offset, kind, stride))
+                    }
+                }
             } else {
                 Some((None, offset, kind, stride))
             };
@@ -8985,7 +9016,8 @@ impl State {
             kind,
             stride,
             max,
-            args: clamped.is_none().then(|| (args.clone(), arguments)),
+            args: Some((args.clone(), arguments)),
+            clamped: clamped.is_some(),
             count: counter.as_ref().map(|(s, at)| (s.clone(), *at)),
         });
         #[cfg(feature = "diagnostics")]
