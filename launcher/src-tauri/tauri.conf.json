@@ -55,23 +55,6 @@
       "icons/icon.ico"
     ],
     "licenseFile": "installer/LICENCAS.txt",
-    "resources": {
-        "../pacote-release/KOWALSKI/victory-amd.exe": "victory-amd.exe",
-        "../pacote-release/KOWALSKI/build-info.json": "build-info.json",
-        "../pacote-release/KOWALSKI/SDL3.dll": "SDL3.dll",
-        "../pacote-release/KOWALSKI/SDL3-LICENSE.txt": "SDL3-LICENSE.txt",
-        "../pacote-release/KOWALSKI/LICENSE": "LICENSE",
-        "../pacote-release/KOWALSKI/NOTICE.md": "NOTICE.md",
-        "../pacote-release/KOWALSKI/D3D12/": "D3D12/",
-        "../pacote-release/KOWALSKI/fsr/": "fsr/",
-        "../pacote-release/KOWALSKI/xess/": "xess/",
-        "../pacote-release/KOWALSKI/scripts/": "scripts/",
-        "../pacote-release/KOWALSKI/shader-replace/": "shader-replace/",
-        "../pacote-release/KOWALSKI/shader-replace-amd/": "shader-replace-amd/",
-        "../pacote-release/KOWALSKI/licenses/": "licenses/",
-        "../pacote-release/KOWALSKI/mods/": "mods/",
-        "installer/LEIA-ME.txt": "LEIA-ME.txt"
-      },
     "windows": {
       "nsis": {
         "installMode": "perMachine",

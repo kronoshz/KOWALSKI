@@ -51,12 +51,12 @@ pwsh -ExecutionPolicy Bypass -File scripts\montar-pacote.ps1 `
 3. Compile e gere o instalador:
 
 ```powershell
-npm run tauri:build
+npm run tauri:release
 ```
 
 Sai `src-tauri\target\release\bundle\nsis\KOWALSKI_<versão>_x64-setup.exe`. Ele instala em `C:\Program Files\KOWALSKI` (pede administrador),
 mostra as licenças de cada componente (`src-tauri\installer\LICENCAS.txt`) e leva o motor e os arquivos de terceiros listados em
-`bundle.resources` do `tauri.conf.json`. O instalador não é assinado.
+`bundle.resources` do `src-tauri/tauri.release.conf.json` (só o `tauri:release` usa esse arquivo, então `tauri:dev`, `typecheck` e `cargo test` não exigem a pasta do pacote). O instalador não é assinado.
 
 `src-tauri/src/title_settings.rs` é uma cópia de `crates/bogdy-game/src/settings.rs` do motor e precisa ser mantida igual a ele.
 
