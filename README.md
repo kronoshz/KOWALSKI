@@ -64,7 +64,7 @@ O alvo é a **AMD Radeon** (prioridade para RDNA 3 e para a RX 7600). Há um cam
 
 ## Estado atual (leia antes de instalar)
 
-O KOWALSKI 1.0.2 **roda o jogo, mas não está estável**. O que se sabe, com a evidência de cada ponto:
+O KOWALSKI 1.0.3 **roda o jogo, mas não está estável**. O que se sabe, com a evidência de cada ponto:
 
 1. **Travamentos de GPU (`DXGI_ERROR_DEVICE_HUNG`).** O jogo pode fechar a qualquer momento com a placa removida pelo driver.
    Esta versão traz uma **mitigação** para um programa de vértices específico (hash `81749e9de9a48b7b`): um teto no número de
@@ -93,7 +93,7 @@ Se você quer **estabilidade para jogar sessões longas**, hoje este projeto nã
 
 1. Instale o [PowerShell 7](https://aka.ms/powershell-release?tag=stable) (`winget install --id Microsoft.PowerShell`) e o
    [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-2. Baixe o `KOWALSKI_1.0.2_x64-setup.exe` na [página de releases](https://github.com/kronoshz/KOWALSKI/releases) e confira o SHA-256
+2. Baixe o `KOWALSKI_1.0.3_x64-setup.exe` na [página de releases](https://github.com/kronoshz/KOWALSKI/releases) e confira o SHA-256
    com o `SHA256SUMS.txt` da mesma página.
 3. Execute o instalador (pede administrador). Ele mostra as licenças de cada componente e instala em `C:\Program Files\KOWALSKI`.
 4. O **jogo não vem junto**: você precisa ter a sua própria cópia da versão Xbox Series.
@@ -190,6 +190,11 @@ Pontos de projeto que importam para quem for mexer:
 - **Nenhum dado do jogo no repositório.** `bogdy-core` tem uma trava para isso, e o `.gitignore` bloqueia os formatos conhecidos.
 
 ---
+
+## Novidades da 1.0.3
+
+- **Correção em Atualizações:** depois de atualizar o launcher, a página não mostra mais uma consulta antiga (como "v1.0.1 disponível" estando na 1.0.2). O launcher refaz a conta contra a versão instalada e consulta de novo ao abrir. Quem está na 1.0.2 atualiza pelo próprio launcher.
+- O motor continua o mesmo da 1.0.1.
 
 ## Novidades da 1.0.2
 
