@@ -1,0 +1,15 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+.env
+.env.*
+!.env.example
+*.log
+
+*.tsbuildinfo
+
+# pacotes locais montados para o instalador (motor, shaders, DLLs): nao versionar
+pacote/
+pacote-release/
+pacote-teste-backoff/
