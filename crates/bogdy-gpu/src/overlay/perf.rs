@@ -612,7 +612,7 @@ mod sampler {
     fn colour(pool: Pool) -> Rgb {
         match pool {
             Pool::Streamed => neon::GOLD,
-            Pool::Textures => neon::PINK,
+            Pool::Textures => neon::ICE,
             Pool::Copies => neon::MINT,
             Pool::FedHeap => neon::CYAN,
             Pool::Geometry => neon::VIOLET,
@@ -725,11 +725,13 @@ mod sampler {
     pub(super) fn draw(r: &Readout) -> Scene {
         let mut s = Scene::new(WIDTH, 100.0);
         // The wordmark.
-        s.flow(PAD, 24.0, Align::Left, 8.0, vec![
-            Part::Text { text: "VICTORY".into(), size: 19.0, weight: Weight::Display, colour: neon::IVORY, spacing: 2.0 },
-            Part::Text { text: "AMD".into(), size: 19.0, weight: Weight::Display, colour: neon::GOLD, spacing: 2.0 },
+        let tile = area(PAD, 8.0, 26.0, 26.0);
+        s.rect(tile, 7.0, Paint::Vertical(neon::GOLD, [214, 108, 22]));
+        s.text(tile.x + tile.w / 2.0, tile.y + tile.h / 2.0 - 1.0, "K", 19.0, Weight::Display, neon::GROUND, Align::Center);
+        s.flow(PAD + 36.0, 24.0, Align::Left, 8.0, vec![
+            Part::Text { text: "KOWALSKI".into(), size: 19.0, weight: Weight::Display, colour: neon::IVORY, spacing: 3.0 },
         ]);
-        s.flow(WIDTH - PAD, 24.0, Align::Right, 0.0, vec![Part::Chip { text: "BY BOGDY".into(), size: 13.0, colour: neon::PINK }]);
+        s.flow(WIDTH - PAD, 24.0, Align::Right, 0.0, vec![Part::Chip { text: "ENGINE".into(), size: 13.0, colour: neon::ICE }]);
         let mut y = 44.0;
         // The frame rate, large.
         card(&mut s, y, 92.0);
@@ -782,13 +784,13 @@ mod sampler {
         let start = WIDTH - PAD - step * r.bars.len() as f32;
         for (i, &(tall, hitch)) in r.bars.iter().enumerate() {
             let h = (tall * 62.0).max(1.0);
-            let paint = if hitch { Paint::Solid(neon::PINK) } else { Paint::Vertical(neon::CYAN, neon::VIOLET) };
+            let paint = if hitch { Paint::Solid(neon::ICE) } else { Paint::Vertical(neon::CYAN, neon::VIOLET) };
             s.rect(area(start + i as f32 * step, base - h, (step * 0.7).max(1.0), h), 0.0, paint);
         }
         y += 86.0;
         low_rows(&mut s, y, &[
             one,
-            (tr("perf.low01", "0.1% low"), r.lows.map(|l| l[1]), neon::PINK),
+            (tr("perf.low01", "0.1% low"), r.lows.map(|l| l[1]), neon::ICE),
             (tr("perf.longest", "longest"), r.lows.map(|l| l[2]), neon::VIOLET),
         ]);
         y += 62.0;
@@ -873,9 +875,9 @@ mod sampler {
         let all = area(0.0, 0.0, s.width, s.height);
         s.rect(all, 0.0, Paint::Vertical(neon::GROUND_TOP, neon::GROUND));
         s.border(all, 0.0, neon::LINE, 1.0);
-        s.glow(area(0.0, -6.0, s.width, 8.0), 4.0, 16.0, neon::PINK, 0.35);
-        s.rect(area(0.0, 0.0, s.width / 2.0, 3.0), 0.0, Paint::Horizontal(neon::GOLD, neon::PINK));
-        s.rect(area(s.width / 2.0, 0.0, s.width / 2.0, 3.0), 0.0, Paint::Horizontal(neon::PINK, neon::CYAN));
+        s.glow(area(0.0, -6.0, s.width, 8.0), 4.0, 16.0, neon::ICE, 0.35);
+        s.rect(area(0.0, 0.0, s.width / 2.0, 3.0), 0.0, Paint::Horizontal(neon::GOLD, neon::ICE));
+        s.rect(area(s.width / 2.0, 0.0, s.width / 2.0, 3.0), 0.0, Paint::Horizontal(neon::ICE, neon::CYAN));
         s.items.extend(body.items);
         s
     }
@@ -1020,7 +1022,7 @@ mod sampler {
             s.minute = VecDeque::from([20.0, 30.0]);
             s.times.clone_from(&s.minute);
             assert_eq!(s.readout().rate.unwrap().0.round(), 40.0);
-            assert!(s.panel().texts().contains("BY BOGDY"));
+            assert!(s.panel().texts().contains("KOWALSKI"));
         }
 
         /// The panel with made-up figures, written to `BOGDY_UI_SNAPSHOT`.

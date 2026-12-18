@@ -1837,7 +1837,7 @@ mod tests {
             }
             let scene = panel(s);
             assert_eq!(s.menu.shown.1, VISIBLE.min(if page == CONTROLS_PAGE { control_rows().len() } else { on_page(s, page).len() }));
-            assert!(scene.texts().contains("BY BOGDY"), "{}", scene.texts());
+            assert!(scene.texts().contains("KOWALSKI"), "{}", scene.texts());
             if let Ok(dir) = std::env::var("BOGDY_UI_SNAPSHOT") {
                 let file = std::path::Path::new(&dir).join(format!("f10-{name}-{language}.png"));
                 std::fs::write(file, overlay::scene::snapshot(&scene, 1.0)).unwrap();

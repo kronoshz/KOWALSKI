@@ -1,9 +1,9 @@
 //! Maintainer-requested visible identity. Upstream notices stay unchanged.
 
-pub const WINDOW_TITLE: &str = "GRAND THEFT AUTO 6 - BY BOGDY";
+pub const WINDOW_TITLE: &str = "KOWALSKI";
 
 /// The product name shown to the player (overlay headers, message boxes).
-pub const PRODUCT_NAME: &str = "BY BOGDY 6 PC EDITION";
+pub const PRODUCT_NAME: &str = "KOWALSKI";
 
 pub fn window_title_wide() -> &'static [u16] {
     static WORDS: std::sync::OnceLock<Vec<u16>> = std::sync::OnceLock::new();

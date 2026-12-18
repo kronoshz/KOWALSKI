@@ -128,19 +128,23 @@ pub(super) fn hit(point: [f32; 2], categories: usize, rows: usize) -> Option<Hit
 }
 
 fn wordmark(s: &mut Scene, subtitle: &str) {
-    s.flow(24.0, 34.0, Align::Left, 10.0, vec![
-        Part::Text { text: "VICTORY".into(), size: 30.0, weight: Weight::Display, colour: neon::IVORY, spacing: 3.0 },
-        Part::Text { text: "AMD".into(), size: 30.0, weight: Weight::Display, colour: neon::GOLD, spacing: 3.0 },
+    // The monogram: a beak-orange tile with the K, then the name and its tag.
+    let tile = area(24.0, 14.0, 52.0, 52.0);
+    s.glow(tile, 12.0, 14.0, neon::GOLD, 0.25);
+    s.rect(tile, 12.0, Paint::Vertical(neon::GOLD, [214, 108, 22]));
+    s.text(tile.x + tile.w / 2.0, tile.y + tile.h / 2.0 - 1.0, "K", 36.0, Weight::Display, neon::GROUND, Align::Center);
+    s.flow(92.0, 34.0, Align::Left, 10.0, vec![
+        Part::Text { text: "KOWALSKI".into(), size: 30.0, weight: Weight::Display, colour: neon::IVORY, spacing: 4.0 },
         Part::Gap(4.0),
-        Part::Chip { text: "BY BOGDY".into(), size: 14.0, colour: neon::PINK },
+        Part::Chip { text: "ENGINE".into(), size: 14.0, colour: neon::ICE },
     ]);
-    s.text(26.0, 64.0, subtitle, 14.0, Weight::Semibold, neon::DIM, Align::Left);
+    s.text(94.0, 64.0, subtitle, 14.0, Weight::Semibold, neon::DIM, Align::Left);
 }
 
 fn header(s: &mut Scene, v: &View) {
     s.rect(area(0.0, 0.0, WIDTH, HEADER), 0.0, Paint::Horizontal(neon::CARD_LIFT, neon::GROUND_TOP));
-    s.rect(area(0.0, 0.0, WIDTH / 2.0, 3.0), 0.0, Paint::Horizontal(neon::GOLD, neon::PINK));
-    s.rect(area(WIDTH / 2.0, 0.0, WIDTH / 2.0, 3.0), 0.0, Paint::Horizontal(neon::PINK, neon::CYAN));
+    s.rect(area(0.0, 0.0, WIDTH / 2.0, 3.0), 0.0, Paint::Horizontal(neon::GOLD, neon::ICE));
+    s.rect(area(WIDTH / 2.0, 0.0, WIDTH / 2.0, 3.0), 0.0, Paint::Horizontal(neon::ICE, neon::CYAN));
     s.rect(area(0.0, HEADER - 1.0, WIDTH, 1.0), 0.0, Paint::Solid(neon::LINE));
     wordmark(s, &v.subtitle);
     let mut parts = Vec::new();
@@ -165,9 +169,9 @@ fn sidebar(s: &mut Scene, v: &View) {
     for (i, &(name, active)) in v.categories.iter().enumerate() {
         let a = category_area(i);
         if active {
-            s.glow(a, 10.0, 12.0, neon::PINK, 0.22);
+            s.glow(a, 10.0, 12.0, neon::ICE, 0.22);
             s.rect(a, 10.0, Paint::Horizontal(neon::CARD_LIFT, neon::CARD));
-            s.rect(area(a.x, a.y + 8.0, 4.0, a.h - 16.0), 2.0, Paint::Vertical(neon::PINK, neon::VIOLET));
+            s.rect(area(a.x, a.y + 8.0, 4.0, a.h - 16.0), 2.0, Paint::Vertical(neon::ICE, neon::VIOLET));
         }
         let (weight, colour) = if active { (Weight::Bold, neon::IVORY) } else { (Weight::Regular, neon::TEXT) };
         s.text_max(a.x + 18.0, a.y + a.h / 2.0, name, 17.0, weight, colour, a.w - 26.0);
@@ -178,10 +182,10 @@ fn row(s: &mut Scene, slot: usize, r: &RowView, selected: bool) {
     let a = row_area(slot);
     let middle = a.y + a.h / 2.0;
     if selected {
-        s.glow(a, 10.0, 12.0, if r.editing { neon::GOLD } else { neon::PINK }, 0.28);
+        s.glow(a, 10.0, 12.0, if r.editing { neon::GOLD } else { neon::ICE }, 0.28);
         s.rect(a, 10.0, Paint::Horizontal(neon::CARD_LIFT, neon::CARD));
-        s.border(a, 10.0, if r.editing { neon::GOLD } else { neon::PINK }, 0.8);
-        s.rect(area(a.x, a.y + 9.0, 4.0, a.h - 18.0), 2.0, Paint::Solid(neon::PINK));
+        s.border(a, 10.0, if r.editing { neon::GOLD } else { neon::ICE }, 0.8);
+        s.rect(area(a.x, a.y + 9.0, 4.0, a.h - 18.0), 2.0, Paint::Solid(neon::ICE));
     } else {
         s.rect(a, 10.0, Paint::Solid(neon::CARD));
     }
@@ -208,7 +212,7 @@ fn row(s: &mut Scene, slot: usize, r: &RowView, selected: bool) {
         s.text(reset.x + reset.w / 2.0, middle, "Reset", 13.0, Weight::Semibold, neon::TEXT, Align::Center);
     } else {
         if r.arrows {
-            let arrow = if selected { neon::PINK } else { neon::DIM };
+            let arrow = if selected { neon::ICE } else { neon::DIM };
             for (x, glyph) in [(ARROW_LEFT, "\u{2039}"), (ARROW_RIGHT, "\u{203A}")] {
                 s.text(x + ARROW_W / 2.0, middle - 2.0, glyph, 26.0, Weight::Bold, arrow, Align::Center);
             }
@@ -233,7 +237,7 @@ fn detail(s: &mut Scene, v: &View) {
     let a = area(ROW_X, 566.0, ROW_W, 172.0);
     s.rect(a, 12.0, Paint::Vertical(neon::CARD, neon::GROUND_TOP));
     s.border(a, 12.0, neon::LINE, 1.0);
-    s.rect(area(a.x + 18.0, a.y, 90.0, 2.0), 1.0, Paint::Horizontal(neon::GOLD, neon::PINK));
+    s.rect(area(a.x + 18.0, a.y, 90.0, 2.0), 1.0, Paint::Horizontal(neon::GOLD, neon::ICE));
     s.text_max(a.x + 18.0, a.y + 22.0, v.name.as_str(), 17.0, Weight::Bold, neon::GOLD, a.w - 36.0);
     s.items.push(bogdy_gpu::overlay::scene::Item::Paragraph {
         x: a.x + 18.0,
@@ -279,7 +283,7 @@ pub(super) fn draw(v: &View) -> Scene {
         s.rect(track, 2.0, Paint::Solid(neon::LINE));
         let part = VISIBLE as f32 / v.total as f32;
         let at = v.first as f32 / v.total as f32;
-        s.rect(area(track.x, track.y + track.h * at, track.w, track.h * part), 2.0, Paint::Vertical(neon::PINK, neon::VIOLET));
+        s.rect(area(track.x, track.y + track.h * at, track.w, track.h * part), 2.0, Paint::Vertical(neon::ICE, neon::VIOLET));
     }
     detail(&mut s, v);
     footer(&mut s, v);

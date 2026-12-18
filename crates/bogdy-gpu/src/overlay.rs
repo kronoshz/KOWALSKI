@@ -44,10 +44,10 @@ pub enum Tone {
     Later,
     /// A colour of its own (the performance panel's memory pools).
     Rgb([u8; 3]),
-    /// The brand's gold (`VIctory Bogdy`).
+    /// The brand's gold (`KOWALSKI`).
     Brand,
-    /// The second accent, sunset pink (`BY BOGDY`).
-    Sunset,
+    /// The second accent, ice blue (`ENGINE`).
+    Ice,
 }
 
 /// What a row is, which sets its height and its background.
@@ -539,7 +539,7 @@ fn tone(t: Tone) -> [u8; 3] {
         Tone::Later => p.warn,
         Tone::Rgb(colour) => colour,
         Tone::Brand => p.accent,
-        Tone::Sunset => theme::SUNSET,
+        Tone::Ice => theme::ICE,
     }
 }
 

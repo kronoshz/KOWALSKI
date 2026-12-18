@@ -1,4 +1,4 @@
-//! VIctory Bogdy's overlay theme (BOGDY: the launcher's dark luxury): every colour and every
+//! KOWALSKI's overlay theme (the launcher's dark luxury): every colour and every
 //! metric the overlay's panels are drawn with, in one place. A near-black
 //! warm graphite ground, ivory and soft-grey text, a champagne gold accent
 //! used sparingly (the active page, section capitals, the monogram, bars),
@@ -41,9 +41,9 @@ pub const GOLD: Rgb = [0xF2, 0xBC, 0x48];
 pub const GOLD_LIGHT: Rgb = [0xF8, 0xD4, 0x8A];
 /// The accent in shadow: the start of a gold bar's gradient, the monogram's box.
 pub const GOLD_DEEP: Rgb = [0x94, 0x70, 0x1F];
-/// Sunset pink, the second accent: the brand's `BY BOGDY` and the active
+/// Ice blue, the second accent: the brand's `ENGINE` tag and the active
 /// page's underline only.
-pub const SUNSET: Rgb = [0xFF, 0x3D, 0x8B];
+pub const ICE: Rgb = [0x68, 0xC4, 0xFF];
 
 // --- Text -------------------------------------------------------------------
 
@@ -137,7 +137,7 @@ mod tests {
                 ("dim", DIM),
                 ("gold", GOLD),
                 ("gold light", GOLD_LIGHT),
-                ("sunset", SUNSET),
+                ("ice", ICE),
                 ("sage", SAGE),
                 ("amber", AMBER),
                 ("rose", ROSE),
@@ -155,24 +155,27 @@ mod tests {
     }
 }
 
-/// V2.3 "dark luxury neon": the F10 menu's and the F9 panel's own tokens
-/// (the grid panels keep the colours above).
+/// KOWALSKI's arctic look: the F10 menu's and the F9 panel's own tokens
+/// (the grid panels keep the colours above). A deep polar-night ground, ice
+/// blue as the lead accent and a beak orange for the brand mark.
 pub mod neon {
     use super::Rgb;
 
-    pub const GROUND: Rgb = [9, 8, 13];
-    pub const GROUND_TOP: Rgb = [19, 16, 27];
-    pub const SIDE: Rgb = [12, 10, 18];
-    pub const CARD: Rgb = [20, 18, 29];
-    pub const CARD_LIFT: Rgb = [33, 26, 44];
-    pub const LINE: Rgb = [46, 40, 62];
-    pub const IVORY: Rgb = [243, 238, 228];
-    pub const TEXT: Rgb = [204, 199, 210];
-    pub const DIM: Rgb = [146, 140, 160];
-    pub const GOLD: Rgb = [242, 196, 98];
-    pub const PINK: Rgb = [255, 72, 158];
-    pub const CYAN: Rgb = [74, 222, 255];
-    pub const VIOLET: Rgb = [154, 112, 255];
+    pub const GROUND: Rgb = [6, 11, 18];
+    pub const GROUND_TOP: Rgb = [12, 22, 35];
+    pub const SIDE: Rgb = [8, 14, 23];
+    pub const CARD: Rgb = [14, 24, 38];
+    pub const CARD_LIFT: Rgb = [22, 38, 60];
+    pub const LINE: Rgb = [36, 56, 82];
+    pub const IVORY: Rgb = [236, 245, 252];
+    pub const TEXT: Rgb = [190, 206, 222];
+    pub const DIM: Rgb = [138, 158, 180];
+    /// Beak orange, the brand mark.
+    pub const GOLD: Rgb = [255, 162, 48];
+    /// Ice blue, the lead accent (the active page, the chips).
+    pub const ICE: Rgb = [104, 196, 255];
+    pub const CYAN: Rgb = [64, 226, 214];
+    pub const VIOLET: Rgb = [132, 140, 255];
     pub const MINT: Rgb = [110, 231, 168];
     pub const AMBER: Rgb = [255, 179, 71];
     pub const RED: Rgb = [255, 108, 108];
@@ -183,7 +186,7 @@ pub mod neon {
 fn neon_text_keeps_aa_contrast_on_its_grounds() {
     use neon::*;
     for ground in [GROUND, GROUND_TOP, SIDE, CARD, CARD_LIFT] {
-        for (name, text) in [("ivory", IVORY), ("text", TEXT), ("dim", DIM), ("gold", GOLD), ("pink", PINK), ("cyan", CYAN), ("mint", MINT), ("amber", AMBER), ("red", RED)] {
+        for (name, text) in [("ivory", IVORY), ("text", TEXT), ("dim", DIM), ("gold", GOLD), ("ice", ICE), ("cyan", CYAN), ("mint", MINT), ("amber", AMBER), ("red", RED)] {
             let ratio = contrast(text, ground);
             assert!(ratio >= 4.5, "{name} on {ground:?}: {ratio:.2}");
         }
