@@ -79,7 +79,7 @@ O KOWALSKI 1.0.0 **roda o jogo, mas não está estável**. O que se sabe, com a 
 4. **O ray tracing é o principal consumidor de memória, e não pode ser desligado de verdade.** Escolher `ray tracing = off` nas
    configurações só muda o preset do jogo; o motor continua construindo as estruturas por hardware. Forçar `BOGDY_RT=off` deixa
    a luz do jogo vazar (todo raio dá "miss") e, em algumas placas AMD, trava a GPU. Um motor de luz alternativo foi estudado
-   (ver `docs/`), mas **não está implementado**.
+   ([`docs/MOTOR-DE-LUZ-DEBATE.md`](docs/MOTOR-DE-LUZ-DEBATE.md)), mas **não está implementado**.
 5. **Testado em um único computador:** Ryzen 5 5500, 16 GB de RAM, RX 7600 de 8 GB, Windows 11. Outras placas e outros drivers
    podem se comportar de forma diferente. NVIDIA é experimental.
 6. **O instalador não é assinado.** O Windows SmartScreen vai avisar; confira o SHA-256 na página da release.
@@ -101,8 +101,8 @@ Dados, cache e logs ficam em `%LOCALAPPDATA%\kowalski`, e o desinstalador **não
 
 ## Requisitos
 
-- Windows 10/11 x64, com CPU que tenha **AVX2, BMI2 e FMA** (todo Ryzen; Intel desde a Haswell).
-- GPU AMD Radeon (RDNA 2 ou mais nova; testado em RDNA 3) com driver atual. 8 GB de VRAM é o caso medido; menos que isso não foi testado.
+- Windows 11 x64 (o único testado; o 10 deve servir, mas não foi verificado), com CPU que tenha **AVX2, BMI2 e FMA** (todo Ryzen; Intel desde a Haswell).
+- GPU AMD Radeon com driver atual. **Só a RX 7600 (RDNA 3) de 8 GB foi medida**; há relatos de travamento em RDNA 2 nos comentários do código. Menos de 8 GB de VRAM não foi testado.
 - 16 GB de RAM (medido). SSD recomendado: o cache de shaders e pipelines é grande.
 - PowerShell 7 e Visual C++ Redistributable x64.
 - A sua cópia do jogo (a pasta que contém `game_scarlett_master.exe`).
@@ -201,11 +201,11 @@ Só valem as chaves listadas em `scripts/engine-switches.txt`. A lista completa 
 Os logs ficam em `%LOCALAPPDATA%\kowalski\logs` (um conjunto por sessão: `*runtime.log`, `*.stdout.log`, `*.exit.json`). A página
 **Diagnóstico** do launcher resume cada sessão. Ao abrir uma issue, inclua:
 
-- o **id da build** (aparece no rodapé do launcher, `BOGDY-BUILD-ID`), a sua GPU e a versão do driver;
+- o **id da build** (aparece na barra lateral do launcher; é o `BOGDY-BUILD-ID` gravado no executável), a sua GPU e a versão do driver;
 - o **FPS nativo** e, se usar geração de quadros, o FPS gerado **separadamente**;
 - o `*runtime.log` e o `*.exit.json` da sessão, **depois de conferir que não têm dados pessoais** (caminhos com o seu usuário do Windows, por exemplo).
 
-Para travamentos de GPU, rode com `BOGDY_DRED=1` e anexe o relatório.
+Para travamentos de GPU, rode com `BOGDY_D3D12_DRED=1` e anexe o relatório.
 
 ---
 
