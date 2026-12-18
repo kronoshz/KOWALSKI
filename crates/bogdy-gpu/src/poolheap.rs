@@ -787,8 +787,7 @@ fn try_layout(
                 // ([`written_apart`]): nothing else keeps them apart on the
                 // placed heaps an AMD card runs. With the limit on, their
                 // overlap is already bounded to the console's common bytes,
-                // and keeping them apart would only take more memory. From
-                // Sherex AMD 2.1.28 (GPL-3.0).
+                // and keeping them apart would only take more memory (NOTICE.md).
                 let written = !shoreline && !limit_overlap && written_apart(&a.desc, &b.desc) && {
                     let common = common_bytes(a, b);
                     common < a.bytes || common < b.bytes
@@ -1299,8 +1298,7 @@ fn incompatible_float_alias(
 /// Each host format has its own opaque layout, so the bytes one writes are
 /// another's garbage where the two overlap: green and red blocks on a car's
 /// rear window and lamps, black squares around the character and plants at
-/// night (RX 6600, overlap limit off). From Sherex AMD 2.1.28 (GPL-3.0),
-/// itself from Moon's 2.0.29 rule.
+/// night (RX 6600, overlap limit off). Source: NOTICE.md.
 fn written_apart(a: &D3D12_RESOURCE_DESC, b: &D3D12_RESOURCE_DESC) -> bool {
     use windows::Win32::Graphics::Direct3D12::{
         D3D12_RESOURCE_DIMENSION_TEXTURE1D, D3D12_RESOURCE_DIMENSION_TEXTURE2D, D3D12_RESOURCE_DIMENSION_TEXTURE3D,

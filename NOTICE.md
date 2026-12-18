@@ -215,3 +215,23 @@ and listed in licenses\THIRD-PARTY.txt. The Visual C++ runtime is not included (
 - `crates/bogdy-shader/src/emit/partial_wave_tests.rs`: Adapted from lanjak's LarpCity #5459 tests via lucasreis1, bogdy-rdna #51.
 - `crates/bogdy-ultrawide/CREDITS.txt`: VODKA's ultrawide support (launcher: Graphics > Ultrawide, or BOGDY_ULTRAWIDE=1)
 - `shaders/replace/0aa7934094794dbf.compute.hlsl`: Adapted from iws322112, LarpCity #183 via lucasreis1, bogdy-rdna #51.
+
+## KOWALSKI 1.0.0 (2026-12-18)
+
+KOWALSKI is a fork of VIctory Bogdy V2.4.0 (imported unchanged in commit 24f5e61). It keeps the GPL-3.0 license and every
+notice above. The changes KOWALSKI made on top of that base, with their dates:
+
+- 2026-12-17, `crates/bogdy-gpu/src/cardmem.rs`: XeSS frame generation now reserves VRAM in the budget, and the memory log shows
+  the process memory outside the pools and the shared memory (commit 16df16c).
+- 2026-12-17, `crates/bogdy-gpu/src/draw.rs`, `host.rs`, `shadow.rs`: the device-hung report lists the arguments of the indirect
+  draws in flight and says where they live (commits a88061a, 3c67f73).
+- 2026-12-17, `crates/bogdy-gpu/src/indirect.rs`, `draw.rs`, `host.rs`: an instance cap on the GPU clamp of indirect
+  draw arguments, applied to the program whose vertex hash is 81749e9de9a48b7b (commit a1cb25b). `BOGDY_GUARD_DRAW=0` turns it
+  off, `all` applies it to every indirect draw. It is a mitigation under test, not a confirmed fix of the device-hung crashes.
+- 2026-12-18, `crates/bogdy-gpu/src/poolheap.rs`, `pipeline/manifest.rs`: with `BOGDY_ALIAS_OVERLAP_LIMIT=0`, textures of different formats that are
+  both written (render target, depth or UAV) are kept apart in the alias pool (`BOGDY_ALIAS_WRITTEN_APART=0` turns that off).
+  Adapted from Sherex AMD 2.1.28 (GPL-3.0), itself from Moon's 2.0.29 rule (commit c248da4).
+- 2026-12-18, `scripts/engine-switches.txt`: `BOGDY_GUARD_DRAW` and `BOGDY_ALIAS_WRITTEN_APART` added to the list of switches the
+  start scripts pass through (commit c12a7da).
+- The launcher (`launcher/`, Tauri 2 and React) is KOWALSKI's own code, under GPL-3.0. It bundles the third-party runtimes listed in
+  `launcher/src-tauri/installer/LICENCAS.txt` and the licenses in `licenses/`.
