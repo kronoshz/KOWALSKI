@@ -49,13 +49,19 @@ if ($build.dirty) { throw "O artefato foi compilado com alterações não salvas
 $releaseExe = Get-Item -LiteralPath (Join-Path $Release "victory-amd.exe")
 $limite = $releaseExe.LastWriteTime.AddMinutes(1)
 $doArtefato = @("victory-amd.exe", "build-info.json", "shader-replace", "shader-replace-amd")
-$foraDaRelease = @("linux", "game-folder.txt") + $doArtefato
+# Lista branca: só estas entradas da release vão para o pacote. A pasta da release acumula dados de quem joga por ela
+# (dados\, cache, saves, logs), e uma lista negra deixaria passar qualquer pasta nova.
+$daRelease = @("D3D12", "fsr", "xess", "licenses", "mods", "SDL3.dll", "SDL3-LICENSE.txt", "bindings.ini")
 
 $copiados = 0
-Get-ChildItem -LiteralPath $Release -Recurse -File | ForEach-Object {
+foreach ($entrada in $daRelease) { if (-not (Test-Path -LiteralPath (Join-Path $Release $entrada))) { throw "Falta na release: $entrada" } }
+$arquivos = foreach ($entrada in $daRelease) {
+  $caminho = Join-Path $Release $entrada
+  if ((Get-Item -LiteralPath $caminho).PSIsContainer) { Get-ChildItem -LiteralPath $caminho -Recurse -File -Force } else { Get-Item -LiteralPath $caminho }
+}
+$arquivos | ForEach-Object {
   $rel = $_.FullName.Substring($Release.Length).TrimStart('\')
-  $topo = $rel.Split('\')[0]
-  if ($foraDaRelease -contains $topo) { return }
+  if ($_.Extension -eq ".log") { return }
   if ($rel -notlike "*\*" -and $_.Extension -eq ".cmd") { return }
   if ($_.LastWriteTime -gt $limite) { Write-Host "fora (escrito depois do ZIP): $rel"; return }
   $destino = Join-Path $Saida $rel
