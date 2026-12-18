@@ -20,6 +20,7 @@ Escrita em Rust sobre Direct3D 12, com launcher próprio (Tauri 2 + React).
 - [Requisitos](#requisitos)
 - [Como usar](#como-usar)
 - [O launcher](#o-launcher)
+- [Idiomas](#idiomas)
 - [Como funciona por dentro](#como-funciona-por-dentro)
 - [O que o KOWALSKI 1.0.0 muda em relação ao VIctory Bogdy V2.4.0](#o-que-o-kowalski-100-muda-em-relação-ao-victory-bogdy-v240)
 - [Opções avançadas (variáveis de ambiente)](#opções-avançadas-variáveis-de-ambiente)
@@ -134,6 +135,33 @@ O contrato entre o launcher e o motor está em [`launcher/docs/ENGINE-CONTRACT.m
 
 ---
 
+## Idiomas
+
+Há **duas coisas diferentes** com "idioma" no projeto, e elas não dependem uma da outra:
+
+| O quê | Onde fica | Idiomas | Como trocar |
+| --- | --- | --- | --- |
+| **O launcher** (as telas do programa `KOWALSKI.exe`) | `launcher/src/i18n.ts` | Português (Brasil) e inglês | Configurações → Geral → Idioma do launcher. Vale na hora. |
+| **Os textos do motor dentro do jogo** (menu F10, painel de desempenho F9, tela de carregamento, avisos do motor) | `locales/*.json` | Inglês, espanhol e português (Brasil) | Configurações do launcher → "Idioma do jogo (menus do motor)", ou a mesma opção no menu F10, ou a variável `BOGDY_LANGUAGE`. |
+
+Os **textos do próprio jogo** (legendas, menus do Xbox, diálogos) vêm dos arquivos do jogo e **não** passam por aqui.
+
+O padrão do idioma do motor é `auto`: segue o idioma do Windows e, se não houver catálogo para ele, usa o inglês. Para o português,
+`pt-BR`, `pt_BR.UTF-8`, `pt` e `pt-PT` apontam para o mesmo catálogo.
+
+Cada idioma é um arquivo em [`locales/`](locales/) (`en.json`, `es.json`, `pt-BR.json`). O inglês é a base e é obrigatório. Um idioma novo
+entra só de soltar o arquivo ali: o `build.rs` do `bogdy-core` o descobre na compilação e **recusa** o build se a tag ou o nome
+faltar, se a tag repetir, se uma chave for inválida ou não existir no inglês. O teste
+`every_catalog_is_sorted_unique_complete_and_keeps_english_placeholders` (`cargo test -p bogdy-core`) confere o resto: chaves em ordem, nenhuma
+chave do inglês sem tradução e os mesmos marcadores (`{0}`, `{1}`...) do inglês. O texto de protocolo e os valores
+salvos das opções continuam em inglês em todos os idiomas, para o `settings.ini` não mudar conforme o idioma.
+
+Para traduzir, copie `locales/en.json`, troque `tag`, `name` e `aliases`, traduza só o texto à direita de cada chave e mantenha as chaves
+em ordem alfabética. Se acrescentar o idioma à lista de escolhas, edite também a linha `language` de `crates/bogdy-game/src/settings.rs` e a
+cópia em `launcher/src-tauri/src/title_settings.rs` (são cópias exatas uma da outra).
+
+---
+
 ## Como funciona por dentro
 
 O motor é um workspace Rust (`crates/`, `apps/bogdy`). O fluxo, do executável do console até a tela:
@@ -235,6 +263,7 @@ O build do motor com LTO fat leva dezenas de minutos. A trava do `bogdy-core` im
 ```
 apps/bogdy/         o executável (victory-amd.exe)
 crates/             as bibliotecas do motor (tabela acima)
+locales/            os textos do motor dentro do jogo: en, es e pt-BR (veja "Idiomas")
 shaders/            shaders de substituição em HLSL (replace/ geral, replace-amd/ para AMD)
 scripts/            PLAY_AMD, PREPARE_AMD, BUILD_AMD, CHECK_SWITCHES, lista de chaves
 packaging/          arquivos de empacotamento e as licenças de terceiros

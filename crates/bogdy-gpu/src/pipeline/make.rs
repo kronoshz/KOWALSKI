@@ -2395,9 +2395,9 @@ fn progress() {
     }
 }
 
-/// A count with thousands grouped (`12.340` in Spanish, `12,340` in English).
+/// A count with thousands grouped (`12.340` in Spanish and Portuguese, `12,340` in English).
 fn grouped(n: u64) -> String {
-    let sep = if bogdy_core::i18n::language() == "es" { '.' } else { ',' };
+    let sep = if matches!(bogdy_core::i18n::language(), "es" | "pt-BR") { '.' } else { ',' };
     let digits = n.to_string();
     let mut out = String::new();
     for (i, d) in digits.chars().enumerate() {

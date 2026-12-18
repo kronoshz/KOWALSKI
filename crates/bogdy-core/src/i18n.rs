@@ -219,6 +219,14 @@ mod tests {
     }
 
     #[test]
+    fn brazilian_portuguese_is_found_by_every_windows_spelling() {
+        for spelling in ["pt-BR", "pt_BR.UTF-8", "pt-br", "pt", "pt-PT"] {
+            assert_eq!(language_tag(spelling), Some("pt-BR"), "{spelling}");
+        }
+        assert_eq!(language_name("pt-BR"), Some("Português (Brasil)"));
+    }
+
+    #[test]
     fn explicit_overrides_environment_and_system_while_auto_uses_system() {
         let tag = |idx: usize| CATALOGS[idx].tag;
 
@@ -266,7 +274,7 @@ mod tests {
     #[test]
     fn every_catalog_is_sorted_unique_complete_and_keeps_english_placeholders() {
         let english = &CATALOGS[ENGLISH];
-        assert_eq!(CATALOGS.len(), 2, "expected the 2 bundled languages (en, es)");
+        assert_eq!(CATALOGS.len(), 3, "expected the 3 bundled languages (en, es, pt-BR)");
         let mut seen_names = Vec::<&str>::new();
         for locale in CATALOGS {
             for id in std::iter::once(locale.tag).chain(locale.aliases.iter().copied()) {

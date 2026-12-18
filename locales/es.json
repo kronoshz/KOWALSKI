@@ -259,7 +259,7 @@
     "setting.inflate_cache.label": "Caché de descompresión",
     "setting.kept_mips.about": "MB de niveles finos de textura que se quedan en la tarjeta (ahorro de VRAM del launcher).",
     "setting.kept_mips.label": "Niveles de textura guardados",
-    "setting.language.about": "Idioma de estos menús y del overlay (F9, tarjeta de carga): auto sigue a Windows; inglés o español.",
+    "setting.language.about": "Idioma de estos menús y del overlay (F9, tarjeta de carga): auto sigue a Windows; inglés, español o portugués de Brasil.",
     "setting.language.label": "Idioma",
     "setting.lens_flares_screen_res_div_exponent.about": "Resolución de los lens flares, como una división de la pantalla en potencias de dos.",
     "setting.lens_flares_screen_res_div_exponent.label": "Resolución de lens flares",

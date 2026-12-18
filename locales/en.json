@@ -260,7 +260,7 @@
     "setting.inflate_cache.label": "Inflate cache",
     "setting.kept_mips.about": "MB of fine texture levels kept on the card (launcher's VRAM saving).",
     "setting.kept_mips.label": "Kept texture levels",
-    "setting.language.about": "Language of these menus and the overlay (F9, loading card): auto follows Windows; English or Spanish.",
+    "setting.language.about": "Language of these menus and the overlay (F9, loading card): auto follows Windows; English, Spanish or Brazilian Portuguese.",
     "setting.language.label": "Language",
     "setting.lens_flares_screen_res_div_exponent.about": "Resolution of lens flares, as a power-of-two division of the screen.",
     "setting.lens_flares_screen_res_div_exponent.label": "Lens flare resolution shift",

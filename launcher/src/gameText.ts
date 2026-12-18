@@ -10,7 +10,7 @@ export const gameText: Record<string, { label: string; about: string }> = {
   // Opções do VIctory Bogdy V2.4 (crates/bogdy-game/src/settings.rs).
   language: {
     label: "Idioma do jogo (menus do motor)",
-    about: "Idioma destes menus e do painel (F9, tela de carregamento): automático segue o Windows; inglês ou espanhol. Não é o idioma do launcher.",
+    about: "Idioma destes menus e do painel (F9, tela de carregamento): automático segue o Windows; inglês, espanhol ou português do Brasil. Não é o idioma do launcher.",
   },
   picture_mode: {
     label: "Modo de imagem",
