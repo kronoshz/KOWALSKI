@@ -120,7 +120,7 @@ Dados, cache e logs ficam em `%LOCALAPPDATA%\kowalski`, e o desinstalador **não
 
 ## O launcher
 
-O launcher (`launcher/`, Tauri 2 + React) tem seis páginas:
+O launcher (Tauri 2 + React) vem no instalador; o código-fonte dele **não está neste repositório**. Ele tem seis páginas:
 
 - **Jogar:** confere o pacote e o jogo, abre o motor, mostra o estado e deixa parar a sessão.
 - **Configurações:** as opções do `settings.ini` do jogo (resolução, qualidade, upscaling, geração de quadros, ray tracing, HDR, FOV...)
@@ -131,7 +131,7 @@ O launcher (`launcher/`, Tauri 2 + React) tem seis páginas:
   mostra o hardware e quanta VRAM os outros programas usam.
 - **Atualizações:** avisa de uma release nova (API pública do GitHub, no máximo a cada 6 horas). Não instala sozinho.
 
-O contrato entre o launcher e o motor está em [`launcher/docs/ENGINE-CONTRACT.md`](launcher/docs/ENGINE-CONTRACT.md).
+O launcher conversa com o motor só pelos scripts `scripts\PLAY_AMD.ps1` e `PREPARE_AMD.ps1`, pelas chaves de `scripts/engine-switches.txt` e pelo `BOGDY-BUILD-ID` gravado no executável.
 
 ---
 
@@ -141,7 +141,7 @@ Há **duas coisas diferentes** com "idioma" no projeto, e elas não dependem uma
 
 | O quê | Onde fica | Idiomas | Como trocar |
 | --- | --- | --- | --- |
-| **O launcher** (as telas do programa `KOWALSKI.exe`) | `launcher/src/i18n.ts` | Português (Brasil) e inglês | Configurações → Geral → Idioma do launcher. Vale na hora. |
+| **O launcher** (as telas do programa `KOWALSKI.exe`) | dentro do launcher | Português (Brasil) e inglês | Configurações → Geral → Idioma do launcher. Vale na hora. |
 | **Os textos do motor dentro do jogo** (menu F10, painel de desempenho F9, tela de carregamento, avisos do motor) | `locales/*.json` | Inglês, espanhol e português (Brasil) | Configurações do launcher → "Idioma do jogo (menus do motor)", ou a mesma opção no menu F10, ou a variável `BOGDY_LANGUAGE`. |
 
 Os **textos do próprio jogo** (legendas, menus do Xbox, diálogos) vêm dos arquivos do jogo e **não** passam por aqui.
@@ -157,8 +157,7 @@ chave do inglês sem tradução e os mesmos marcadores (`{0}`, `{1}`...) do ingl
 salvos das opções continuam em inglês em todos os idiomas, para o `settings.ini` não mudar conforme o idioma.
 
 Para traduzir, copie `locales/en.json`, troque `tag`, `name` e `aliases`, traduza só o texto à direita de cada chave e mantenha as chaves
-em ordem alfabética. Se acrescentar o idioma à lista de escolhas, edite também a linha `language` de `crates/bogdy-game/src/settings.rs` e a
-cópia em `launcher/src-tauri/src/title_settings.rs` (são cópias exatas uma da outra).
+em ordem alfabética. Se acrescentar o idioma à lista de escolhas, edite também a linha `language` de `crates/bogdy-game/src/settings.rs` (o launcher mantém uma cópia dessa tabela, fora deste repositório, e precisa da mesma escolha).
 
 ---
 
@@ -215,7 +214,7 @@ está no histórico do git e em [`NOTICE.md`](NOTICE.md), com data e arquivo:
   diferentes ficam separadas no pool de alias, evitando blocos coloridos. Reduziu o pool de 1478 para 1221 MB num teste, **sem resolver**
   o estouro de VRAM.
 - **Lista de chaves** (`scripts/engine-switches.txt`) com as duas chaves novas.
-- **Launcher próprio** (`launcher/`), nome e identidade KOWALSKI, e este instalador.
+- **Launcher próprio**, nome e identidade KOWALSKI, e o instalador (publicados na página de releases).
 
 ---
 
@@ -257,13 +256,6 @@ cargo test --workspace --locked
 
 # motor com o perfil de publicação (LTO fat, um único módulo de código)
 pwsh -File scripts\BUILD_AMD.ps1            # saída em build\artifacts\<commit>-<cpu>-<hora>\
-
-# launcher
-cd launcher
-npm install
-npm run typecheck
-cargo test --manifest-path src-tauri/Cargo.toml
-npm run tauri:build                          # exige a pasta do pacote; ver launcher/README.md
 ```
 
 O build do motor com LTO fat leva dezenas de minutos. A trava do `bogdy-core` impede commitar dados do jogo.
@@ -278,7 +270,6 @@ shaders/            shaders de substituição em HLSL (replace/ geral, replace-a
 scripts/            PLAY_AMD, PREPARE_AMD, BUILD_AMD, CHECK_SWITCHES, lista de chaves
 packaging/          arquivos de empacotamento e as licenças de terceiros
 third-party/        código de terceiros compilado junto
-launcher/           o launcher (Tauri 2 + React) e o instalador
 linux/              scripts experimentais de arranque via Proton (sem teste)
 docs/               documentação
 ```

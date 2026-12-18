@@ -240,5 +240,5 @@ notice above. The changes KOWALSKI made on top of that base, with their dates:
   Adapted from Sherex AMD 2.1.28 (GPL-3.0), itself from Moon's 2.0.29 rule (commit c248da4).
 - 2026-12-18, `scripts/engine-switches.txt`: `BOGDY_GUARD_DRAW` and `BOGDY_ALIAS_WRITTEN_APART` added to the list of switches the
   start scripts pass through (commit c12a7da).
-- The launcher (`launcher/`, Tauri 2 and React) is KOWALSKI's own code, under GPL-3.0. It bundles the third-party runtimes listed in
-  `launcher/src-tauri/installer/LICENCAS.txt` and the licenses in `licenses/`.
+- The launcher (Tauri 2 and React, distributed in the installer; its source is not in this repository) is KOWALSKI's own code, under
+  GPL-3.0. The installer shows the third-party licenses of the runtimes it bundles before installing.
