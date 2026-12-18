@@ -64,7 +64,7 @@ O alvo é a **AMD Radeon** (prioridade para RDNA 3 e para a RX 7600). Há um cam
 
 ## Estado atual (leia antes de instalar)
 
-O KOWALSKI 1.0.1 **roda o jogo, mas não está estável**. O que se sabe, com a evidência de cada ponto:
+O KOWALSKI 1.0.2 **roda o jogo, mas não está estável**. O que se sabe, com a evidência de cada ponto:
 
 1. **Travamentos de GPU (`DXGI_ERROR_DEVICE_HUNG`).** O jogo pode fechar a qualquer momento com a placa removida pelo driver.
    Esta versão traz uma **mitigação** para um programa de vértices específico (hash `81749e9de9a48b7b`): um teto no número de
@@ -93,7 +93,7 @@ Se você quer **estabilidade para jogar sessões longas**, hoje este projeto nã
 
 1. Instale o [PowerShell 7](https://aka.ms/powershell-release?tag=stable) (`winget install --id Microsoft.PowerShell`) e o
    [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-2. Baixe o `KOWALSKI_1.0.1_x64-setup.exe` na [página de releases](https://github.com/kronoshz/KOWALSKI/releases) e confira o SHA-256
+2. Baixe o `KOWALSKI_1.0.2_x64-setup.exe` na [página de releases](https://github.com/kronoshz/KOWALSKI/releases) e confira o SHA-256
    com o `SHA256SUMS.txt` da mesma página.
 3. Execute o instalador (pede administrador). Ele mostra as licenças de cada componente e instala em `C:\Program Files\KOWALSKI`.
 4. O **jogo não vem junto**: você precisa ter a sua própria cópia da versão Xbox Series.
@@ -129,7 +129,7 @@ O launcher (Tauri 2 + React) vem no instalador; o código-fonte dele **não est�
 - **Dependências:** instala FSR, XeSS e DLSS direto das páginas dos fabricantes, com SHA-256 conferido, numa pasta do usuário.
 - **Diagnóstico:** lê os logs de cada sessão (FPS no mundo, fila de pipelines, desenhos descartados, causa provável do fechamento),
   mostra o hardware e quanta VRAM os outros programas usam.
-- **Atualizações:** avisa de uma release nova (API pública do GitHub, no máximo a cada 6 horas). Não instala sozinho.
+- **Atualizações:** avisa de uma release nova (API pública do GitHub, no máximo a cada 6 horas) e, se você pedir, baixa o instalador, confere o SHA-256 e o abre.
 
 O launcher conversa com o motor só pelos scripts `scripts\PLAY_AMD.ps1` e `PREPARE_AMD.ps1`, pelas chaves de `scripts/engine-switches.txt` e pelo `BOGDY-BUILD-ID` gravado no executável.
 
@@ -190,6 +190,11 @@ Pontos de projeto que importam para quem for mexer:
 - **Nenhum dado do jogo no repositório.** `bogdy-core` tem uma trava para isso, e o `.gitignore` bloqueia os formatos conhecidos.
 
 ---
+
+## Novidades da 1.0.2
+
+- **Atualizar por dentro do launcher.** Em Atualizações, o botão **Baixar e instalar** baixa o instalador da release, confere o SHA-256 contra o `SHA256SUMS.txt` da mesma release e o abre (o Windows pede administrador; o launcher reabre no fim). Não atualiza com o jogo aberto. Quem está na 1.0.1 ou antes precisa instalar a 1.0.2 manualmente uma vez; as próximas saem pelo launcher.
+- O motor é o mesmo da 1.0.1.
 
 ## Novidades da 1.0.1
 

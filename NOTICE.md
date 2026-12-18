@@ -216,6 +216,11 @@ and listed in licenses\THIRD-PARTY.txt. The Visual C++ runtime is not included (
 - `crates/bogdy-ultrawide/CREDITS.txt`: VODKA's ultrawide support (launcher: Graphics > Ultrawide, or BOGDY_ULTRAWIDE=1)
 - `shaders/replace/0aa7934094794dbf.compute.hlsl`: Adapted from iws322112, LarpCity #183 via lucasreis1, bogdy-rdna #51.
 
+## KOWALSKI 1.0.2 (2026-12-18)
+
+The launcher can download a newer release's installer, check its SHA-256 against the release's `SHA256SUMS.txt` and open it. The
+engine is unchanged from 1.0.1. The launcher's source is not in this repository.
+
 ## KOWALSKI 1.0.1 (2026-12-18)
 
 Interface and language changes on top of 1.0.0, all in this repository's own code: the F10 menu, the F9 panel, the loading card
