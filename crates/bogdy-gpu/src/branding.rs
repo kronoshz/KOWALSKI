@@ -12,37 +12,34 @@ pub fn window_title_wide() -> &'static [u16] {
 
 pub const ICON_SIZE: usize = 32;
 
-/// Original VI monogram, drawn from geometric pixel strokes and a sunset
-/// gradient. No title/company artwork or external bitmap is embedded.
+/// The KOWALSKI monogram: a navy K, drawn from geometric pixel blocks, on the
+/// beak-orange gradient of the overlay's own mark. No title/company artwork
+/// or external bitmap is embedded.
 pub const fn icon_bgra() -> [u8; ICON_SIZE * ICON_SIZE * 4] {
     let mut pixels = [0; ICON_SIZE * ICON_SIZE * 4];
-    let v = [
-        0b10001u8, 0b10001, 0b10001, 0b10001, 0b01010, 0b01010, 0b00100,
+    // The K, five columns by seven rows, each cell 3x3 pixels.
+    let k = [
+        0b10001u8, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001,
     ];
-    let i = [0b111u8, 0b010, 0b010, 0b010, 0b010, 0b010, 0b111];
     let mut y = 0;
     while y < ICON_SIZE {
         let mut x = 0;
         while x < ICON_SIZE {
             let at = (y * ICON_SIZE + x) * 4;
-            pixels[at] = (110 - y * 2) as u8;
-            pixels[at + 1] = (40 + y * 2) as u8;
-            pixels[at + 2] = (83 + y * 4) as u8;
+            // Blue, green, red, alpha: orange, a little deeper towards the bottom.
+            pixels[at] = (56 - y) as u8;
+            pixels[at + 1] = (176 - y * 2) as u8;
+            pixels[at + 2] = 255;
             pixels[at + 3] = 255;
-            let row = y.saturating_sub(7) / 2;
-            let in_v =
-                y >= 7 && y < 21 && x >= 5 && x < 15 && v[row] & (1 << (4 - (x - 5) / 2)) != 0;
-            let in_i =
-                y >= 7 && y < 21 && x >= 21 && x < 27 && i[row] & (1 << (2 - (x - 21) / 2)) != 0;
-            if in_v || in_i {
-                pixels[at] = 255;
-                pixels[at + 1] = 255;
-                pixels[at + 2] = 255;
-            }
-            if y == 25 && x >= 5 && x < 27 {
-                pixels[at] = 230;
-                pixels[at + 1] = 220;
-                pixels[at + 2] = 70;
+            let in_k = y >= 5
+                && y < 26
+                && x >= 8
+                && x < 23
+                && k[(y - 5) / 3] & (1 << (4 - (x - 8) / 3)) != 0;
+            if in_k {
+                pixels[at] = 24;
+                pixels[at + 1] = 14;
+                pixels[at + 2] = 8;
             }
             x += 1;
         }

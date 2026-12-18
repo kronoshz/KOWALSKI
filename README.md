@@ -64,7 +64,7 @@ O alvo é a **AMD Radeon** (prioridade para RDNA 3 e para a RX 7600). Há um cam
 
 ## Estado atual (leia antes de instalar)
 
-O KOWALSKI 1.0.0 **roda o jogo, mas não está estável**. O que se sabe, com a evidência de cada ponto:
+O KOWALSKI 1.0.1 **roda o jogo, mas não está estável**. O que se sabe, com a evidência de cada ponto:
 
 1. **Travamentos de GPU (`DXGI_ERROR_DEVICE_HUNG`).** O jogo pode fechar a qualquer momento com a placa removida pelo driver.
    Esta versão traz uma **mitigação** para um programa de vértices específico (hash `81749e9de9a48b7b`): um teto no número de
@@ -93,7 +93,7 @@ Se você quer **estabilidade para jogar sessões longas**, hoje este projeto nã
 
 1. Instale o [PowerShell 7](https://aka.ms/powershell-release?tag=stable) (`winget install --id Microsoft.PowerShell`) e o
    [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
-2. Baixe o `KOWALSKI_1.0.0_x64-setup.exe` na [página de releases](https://github.com/kronoshz/KOWALSKI/releases) e confira o SHA-256
+2. Baixe o `KOWALSKI_1.0.1_x64-setup.exe` na [página de releases](https://github.com/kronoshz/KOWALSKI/releases) e confira o SHA-256
    com o `SHA256SUMS.txt` da mesma página.
 3. Execute o instalador (pede administrador). Ele mostra as licenças de cada componente e instala em `C:\Program Files\KOWALSKI`.
 4. O **jogo não vem junto**: você precisa ter a sua própria cópia da versão Xbox Series.
@@ -189,6 +189,16 @@ Pontos de projeto que importam para quem for mexer:
 - **Lista de chaves.** Os scripts de início só repassam ao motor as variáveis listadas em `scripts/engine-switches.txt`; uma chave
   fora da lista é descartada **em silêncio**. `scripts/CHECK_SWITCHES.ps1` confere e `-Update` regenera a lista.
 - **Nenhum dado do jogo no repositório.** `bogdy-core` tem uma trava para isso, e o `.gitignore` bloqueia os formatos conhecidos.
+
+---
+
+## Novidades da 1.0.1
+
+- **Português (Brasil)** nos textos do motor dentro do jogo (menu F10, painel F9, tela de carregamento), ao lado de inglês e espanhol. Veja [Idiomas](#idiomas).
+- **Interface própria**: o F10, o F9 e a tela de carregamento ganharam a marca KOWALSKI (monograma "K" e etiqueta ENGINE) e uma paleta nova, azul-gelo e laranja. O texto "BY BOGDY" saiu de tudo o que o jogador vê, inclusive do título da janela e do ícone.
+- O separador de milhar da tela de carregamento acompanha o idioma (`12.340` em espanhol e português).
+
+Nada nas correções de GPU mudou: o estado descrito em "Estado atual" continua valendo.
 
 ---
 

@@ -1,4 +1,4 @@
-﻿KOWALSKI 1.0.0 - LICENCAS / LICENSES
+﻿KOWALSKI 1.0.1 - LICENCAS / LICENSES
 ====================================
 
 Ao instalar, voce concorda com as licencas de cada componente abaixo.

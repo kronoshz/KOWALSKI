@@ -3,7 +3,7 @@
 Launcher desktop do KOWALSKI, o motor de compatibilidade para placas AMD Radeon. Feito com Tauri 2 (Rust) e React.
 O motor está no mesmo repositório, na raiz; o launcher fica em `launcher/`.
 
-## O que ele faz (1.0.0)
+## O que ele faz (1.0.1)
 
 - **Jogar:** confere o pacote do motor e a pasta do jogo, escolhe o console (Series S ou X) e um preset gráfico sugerido para a sua placa,
   abre o motor com `scripts\PLAY_AMD.ps1` e acompanha a sessão (tempo de jogo, estado do motor, parar). **Preparar** traduz shaders e compila

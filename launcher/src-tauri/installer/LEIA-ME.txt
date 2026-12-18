@@ -1,4 +1,4 @@
-KOWALSKI 1.0.0
+KOWALSKI 1.0.1
 ==============
 
 Camada de compatibilidade para rodar a versão Xbox Series de um jogo no Windows com placas AMD Radeon
