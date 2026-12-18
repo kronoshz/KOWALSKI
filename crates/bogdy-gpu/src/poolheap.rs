@@ -770,6 +770,7 @@ fn try_layout(
         total
     };
     let mut isolated = 0usize;
+    let mut apart = 0usize;
     for i in 0..ones.len() {
         for j in (i + 1)..ones.len() {
             if !shares[i][j] {
@@ -779,8 +780,23 @@ fn try_layout(
             let conflict = if tiled {
                 incompatible_tiled_2d_pair((&a.desc, a.bytes), (&b.desc, b.bytes), || common_bytes(a, b))
             } else {
-                is_shoreline_float_pair(&a.desc, &b.desc)
-                    && incompatible_float_alias((&a.desc, a.bytes), (&b.desc, b.bytes), common_bytes(a, b))
+                let shoreline = is_shoreline_float_pair(&a.desc, &b.desc)
+                    && incompatible_float_alias((&a.desc, a.bytes), (&b.desc, b.bytes), common_bytes(a, b));
+                // With the overlap limit off (the VRAM economy), two written
+                // textures of different formats only partly shared
+                // ([`written_apart`]): nothing else keeps them apart on the
+                // placed heaps an AMD card runs. With the limit on, their
+                // overlap is already bounded to the console's common bytes,
+                // and keeping them apart would only take more memory. From
+                // Sherex AMD 2.1.28 (GPL-3.0).
+                let written = !shoreline && !limit_overlap && written_apart(&a.desc, &b.desc) && {
+                    let common = common_bytes(a, b);
+                    common < a.bytes || common < b.bytes
+                };
+                if written {
+                    apart += 1;
+                }
+                shoreline || written
             };
             if !conflict {
                 continue;
@@ -800,6 +816,13 @@ fn try_layout(
     }
     if isolated != 0 {
         tracing::info!(isolated, "alias pool: separated partially overlapping HDR textures in the tiled heap");
+    }
+    if apart != 0 {
+        tracing::info!(
+            apart,
+            "alias pool: written textures of different formats only partly shared kept apart (coloured blocks and \
+             black squares; BOGDY_ALIAS_WRITTEN_APART=0 shares them as the console does)"
+        );
     }
     let common: Vec<Vec<u64>> = if limit_overlap {
         let mut on_page: HashMap<[usize; 2], Vec<(usize, usize, usize)>> = HashMap::new();
@@ -1268,6 +1291,46 @@ fn incompatible_float_alias(
     is_shoreline_float_pair(a, b)
 }
 
+/// Whether `a` and `b` are textures of different formats that the title
+/// writes (render targets, unordered access or depth), which the packer keeps
+/// apart when the console has them share only part of their memory
+/// (`BOGDY_ALIAS_WRITTEN_APART=0`: shared as the console does).
+///
+/// Each host format has its own opaque layout, so the bytes one writes are
+/// another's garbage where the two overlap: green and red blocks on a car's
+/// rear window and lamps, black squares around the character and plants at
+/// night (RX 6600, overlap limit off). From Sherex AMD 2.1.28 (GPL-3.0),
+/// itself from Moon's 2.0.29 rule.
+fn written_apart(a: &D3D12_RESOURCE_DESC, b: &D3D12_RESOURCE_DESC) -> bool {
+    use windows::Win32::Graphics::Direct3D12::{
+        D3D12_RESOURCE_DIMENSION_TEXTURE1D, D3D12_RESOURCE_DIMENSION_TEXTURE2D, D3D12_RESOURCE_DIMENSION_TEXTURE3D,
+        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL, D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,
+        D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+    };
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let on = *ON.get_or_init(|| {
+        !std::env::var("BOGDY_ALIAS_WRITTEN_APART").is_ok_and(|v| matches!(v.trim(), "0" | "off" | "false"))
+    });
+    if !on || a.Format == b.Format {
+        return false;
+    }
+    let texture = |d: &D3D12_RESOURCE_DESC| {
+        matches!(
+            d.Dimension,
+            D3D12_RESOURCE_DIMENSION_TEXTURE1D | D3D12_RESOURCE_DIMENSION_TEXTURE2D | D3D12_RESOURCE_DIMENSION_TEXTURE3D
+        )
+    };
+    let written = |d: &D3D12_RESOURCE_DESC| {
+        (d.Flags
+            & (D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET
+                | D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
+                | D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL))
+            .0
+            != 0
+    };
+    texture(a) && texture(b) && written(a) && written(b)
+}
+
 /// Cross-format HDR writes through partially shared tiles can leave bright
 /// fringes on foliage and water (#729, adwen-007). Check the descriptors
 /// before walking the page spans. Only equal-sized allocations can fully overlap.
@@ -1450,7 +1513,39 @@ mod reset_tests {
 
 #[cfg(test)]
 mod overlap_tests {
-    use super::{allowed_overlap, incompatible_float_alias, incompatible_tiled_2d_pair, tile_layout, PAGE};
+    use super::{allowed_overlap, incompatible_float_alias, incompatible_tiled_2d_pair, tile_layout, written_apart, PAGE};
+
+    #[test]
+    fn written_textures_of_different_formats_are_kept_apart() {
+        use windows::Win32::Graphics::Direct3D12::*;
+        use windows::Win32::Graphics::Dxgi::Common::*;
+        let colour = D3D12_RESOURCE_DESC {
+            Dimension: D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+            Format: DXGI_FORMAT_R8G8B8A8_UNORM,
+            Flags: D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,
+            ..Default::default()
+        };
+        let depth = D3D12_RESOURCE_DESC {
+            Format: DXGI_FORMAT_D32_FLOAT,
+            Flags: D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL,
+            ..colour
+        };
+        let storage = D3D12_RESOURCE_DESC {
+            Format: DXGI_FORMAT_R16G16B16A16_FLOAT,
+            Flags: D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+            ..colour
+        };
+        assert!(written_apart(&colour, &depth));
+        assert!(written_apart(&depth, &storage));
+        // The same format shares one layout.
+        assert!(!written_apart(&colour, &colour));
+        // A texture only sampled is not written by the title.
+        let sampled = D3D12_RESOURCE_DESC { Flags: D3D12_RESOURCE_FLAG_NONE, ..storage };
+        assert!(!written_apart(&colour, &sampled));
+        // Buffers have no opaque layout.
+        let buffer = D3D12_RESOURCE_DESC { Dimension: D3D12_RESOURCE_DIMENSION_BUFFER, ..storage };
+        assert!(!written_apart(&colour, &buffer));
+    }
 
     #[test]
     fn shoreline_float_views_cannot_share_a_partial_allocation() {
